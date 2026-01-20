@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <script type="text/javascript" src="https://cdn.jsdelivr.net"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net"></script>
+    <style>
+        body { margin: 0; background-color: black; color: white; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; }
+        #turtle-div { margin-top: 10px; border: 1px solid #222; }
+    </style>
+</head>
+<body onload="brython()">
+    <div id="turtle-div"></div>
+
+    <script type="text/python">
+import turtle
+import math
+from browser import timer, document
+
+# 1. SETUP FOR WEB
+turtle.set_defaults(turtle_canvas_wrapper=document['turtle-div'])
+screen = turtle.Screen()
+screen.setup(width=1200, height=1200)
+
+# Wrap desktop-only features in try/except to prevent console crashes
+try:
+    screen.tracer(0)
+except:
+    pass
+
+screen.bgcolor("black")
+
+def make(color, size):
+    t = turtle.Turtle()
+    t.color(color)
+    t.shape("circle")
+    try:
+        t.shapesize(size)
+    except:
+        pass # Some browsers don't support resizing turtle shapes
+    t.penup()
+    return t
+
+# --- 2. CREATE EVERYONE (Full List Maintained) ---
+sun = make("yellow", 1.5)
+mercury = make("gray", 0.3)
+venus = make("orange", 0.4)
+earth = make("#19a3ff", 0.4); moon = make("light gray", 0.1)
+mars = make("red", 0.35); phobos = make("#d9d9d9", 0.05); deimos = make("#c2c2c2", 0.05)
+jupiter = make("tan", 1.2); io = make("#fdfd66", 0.08); europa = make("#f0eae3", 0.08); ganymede = make("#9d8d7d", 0.09); callisto = make("#5a5a5a", 0.09)
+saturn = make("#f3fcac", 1.0); titan = make("#eb9432", 0.1); mimas = make("#dcdcdc", 0.05); enceladus = make("#f0f0f0", 0.05); tethys = make("#e0e0e0", 0.05); dione = make("#d0d0d0", 0.05); rhea = make("#c0c0c0", 0.05); hyperion = make("#b0b0b0", 0.05); iapetus = make("#a0a0a0", 0.05); phoebe = make("#909090", 0.05)
+uranus = make("light blue", 0.7); miranda = make("#e0e0e0", 0.06); ariel = make("#dcdcdc", 0.06); umbriel = make("#c8c8c8", 0.06); titania = make("#b4b4b4", 0.07); oberon = make("#a0a0a0", 0.07)
+neptune = make("blue", 0.7); triton = make("#fce6c9", 0.09)
+ceres = make("white", 0.15)
+pluto = make("#ffce8f", 0.2); charon = make("#c4b7a1", 0.08)
+haumea = make("#f9f9f9", 0.15); hi_iaka = make("#fcfcfc", 0.06); namaka = make("#ececec", 0.05)
+makemake = make("#ffad5c", 0.15); s2015_1 = make("#ffffff", 0.05)
+eris = make("#d1d1d1", 0.2); dysnomia = make("#b0b0b0", 0.07)
+
+# --- 3. DRAW THE BELTS ---
+belt = turtle.Turtle(); belt.hideturtle(); belt.speed(0)
+belt.color("#1a1a1a")
+for r in [155, 165, 175]:
+    belt.penup(); belt.goto(0, -r); belt.pendown(); belt.circle(r)
+belt.color("#0d0d0d")
+for r in [490, 520, 550, 580]:
+    belt.penup(); belt.goto(0, -r); belt.pendown(); belt.circle(r)
+
+# --- 4. DATA ---
+p_a = {"mer": 0, "ven": 40, "ear": 80, "mar": 120, "cer": 160, "jup": 200, "sat": 240, "ura": 280, "nep": 320, "plu": 10, "hau": 50, "mak": 100, "eri": 150}
+m_a = {"moo": 0, "pho": 0, "dei": 180, "io": 0, "eur": 90, "gan": 180, "cal": 270, "tit": 45, "mir": 0, "ari": 72, "umb": 144, "tit_u": 216, "obe": 288, "tri": 0, "cha": 0, "hi": 0, "na": 180, "mk2": 0, "dys": 0, "mim": 0, "enc": 45, "tet": 90, "dio": 135, "rhe": 180, "hyp": 225, "iap": 270, "pho_s": 315}
+p_speeds = {"mer": 4.09, "ven": 1.6, "ear": 0.9856, "mar": 0.52, "cer": 0.21, "jup": 0.08, "sat": 0.03, "ura": 0.01, "nep": 0.006, "plu": 0.004, "hau": 0.003, "mak": 0.003, "eri": 0.002}
+MOON_BOOST = 0.25
+m_s = {"moo":13.2, "pho":113.1, "dei":28.5, "io":20.3, "eur":10.1, "gan":5.0, "cal":2.1, "tit":2.2, "mir":25.4, "ari":14.2, "umb":8.7, "tit_u":5.0, "obe":3.2, "tri":6.1, "cha":5.6, "hi":0.7, "na":2.0, "mk2":2.8, "dys":2.3, "mim": 38.2, "enc": 26.3, "tet": 19.1, "dio": 13.2, "rhe": 7.9, "hyp": 1.7, "iap": 0.45, "pho_s": 0.06}
+
+def move_p(t, d, a): t.goto(d * math.cos(math.radians(a)), d * math.sin(math.radians(a)))
+def move_m(m, p, d, a):
+    px, py = p.pos()
+    m.goto(px + d * math.cos(math.radians(a)), py + d * math.sin(math.radians(a)))
+
+# --- 5. ANIMATION LOOP ---
+def animate(timestamp):
+    for k in p_a: p_a[k] += p_speeds[k]
+    for k in m_a: m_a[k] += m_s[k] * MOON_BOOST
+
+    move_p(mercury, 45, p_a["mer"]); move_p(venus, 75, p_a["ven"])
+    move_p(earth, 110, p_a["ear"]); move_p(mars, 140, p_a["mar"])
+    move_p(ceres, 165, p_a["cer"]); move_p(jupiter, 230, p_a["jup"])
+    move_p(saturn, 310, p_a["sat"]); move_p(uranus, 390, p_a["ura"]); move_p(neptune, 460, p_a["nep"])
+
+    move_m(moon, earth, 10, m_a["moo"])
+    move_m(phobos, mars, 6, m_a["pho"]); move_m(deimos, mars, 10, m_a["dei"])
+    move_m(io, jupiter, 16, m_a["io"]); move_m(europa, jupiter, 21, m_a["eur"])
+    move_m(ganymede, jupiter, 27, m_a["gan"]); move_m(callisto, jupiter, 34, m_a["cal"])
+    move_m(titan, saturn, 24, m_a["tit"]); move_m(mimas, saturn, 15, m_a["mim"]); move_m(enceladus, saturn, 18, m_a["enc"]); move_m(tethys, saturn, 21, m_a["tet"]); move_m(dione, saturn, 24, m_a["dio"]); move_m(rhea, saturn, 27, m_a["rhe"]); move_m(hyperion, saturn, 30, m_a["hyp"]); move_m(iapetus, saturn, 33, m_a["iap"]); move_m(phoebe, saturn, 36, m_a["pho_s"])
+    move_m(miranda, uranus, 12, m_a["mir"]); move_m(ariel, uranus, 17, m_a["ari"])
+    move_m(umbriel, uranus, 22, m_a["umb"]); move_m(titania, uranus, 28, m_a["tit_u"]); move_m(oberon, uranus, 35, m_a["obe"])
+    move_m(triton, neptune, 20, m_a["tri"])
+
+    pluto.goto((520 * math.cos(math.radians(p_a["plu"]))) - 80, 480 * math.sin(math.radians(p_a["plu"]))); move_m(charon, pluto, 10, m_a["cha"])
+    haumea.goto((560 * math.cos(math.radians(p_a["hau"]))) - 60, 500 * math.sin(math.radians(p_a["hau"]))); move_m(hi_iaka, haumea, 10, m_a["hi"]); move_m(namaka, haumea, 14, m_a["na"])
+    makemake.goto((600 * math.cos(math.radians(p_a["mak"]))) - 40, 580 * math.sin(math.radians(p_a["mak"]))); move_m(s2015_1, makemake, 10, m_a["mk2"])
+    eris.goto((750 * math.cos(math.radians(p_a["eri"]))) - 200, 600 * math.sin(math.radians(p_a["eri"]))); move_m(dysnomia, eris, 12, m_a["dys"])
+
+    try:
+        screen.update()
+    except:
+        pass
+    timer.request_animation_frame(animate)
+
+# START
+animate(0)
+    </script>
+</body>
+</html>
